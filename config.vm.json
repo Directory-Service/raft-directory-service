@@ -1,0 +1,7 @@
+{
+  "nodes": {
+    "n1": {"host": "svm-11.cs.helsinki.fi", "port": 52111, "bind": "0.0.0.0"},
+    "n2": {"host": "svm-11-2.cs.helsinki.fi", "port": 52111, "bind": "0.0.0.0"},
+    "n3": {"host": "svm-11-3.cs.helsinki.fi", "port": 52111, "bind": "0.0.0.0"}
+  }
+}
