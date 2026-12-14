@@ -7,7 +7,8 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from client import RegistryClient, RegistryError
+from agent import ServiceAgent
+from client import RegistryClient, pairs
 
 
 def make_handler(name, addr):
@@ -22,7 +23,6 @@ def make_handler(name, addr):
 
         def log_message(self, *args):
             pass
-
     return Handler
 
 
@@ -35,49 +35,25 @@ def main():
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--ttl", type=float, default=15.0)
     parser.add_argument("--interval", type=float, default=5.0, help="seconds between heartbeats")
+    parser.add_argument("--meta", action="append", help="key=value attribute, repeatable")
     args = parser.parse_args()
     if args.interval * 2 > args.ttl:
         parser.error("heartbeat interval must be well below the TTL, or one lost packet kills us")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    log = logging.getLogger(f"{args.name}@{args.port}")
     addr = f"{args.host}:{args.port}"
-
     server = ThreadingHTTPServer(("0.0.0.0", args.port), make_handler(args.name, addr))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     client = RegistryClient.from_config(args.config, deadline=args.interval)
+    meta = {"pid": os.getpid(), **pairs(args.meta)}
+    agent = ServiceAgent(client, args.name, addr, args.ttl, args.interval, meta,
+                         log=logging.getLogger(f"{args.name}@{args.port}")).start()
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
-
-    registered = False
-    while not stop.is_set():
-        try:
-            if not registered:
-                reply = client.register(args.name, addr, ttl=args.ttl,
-                                        meta={"pid": os.getpid()})
-                registered = bool(reply.get("ok"))
-                if registered:
-                    log.info("registered %s (rid %s, ttl %gs) via %s", addr, reply["rid"],
-                             reply["ttl"], reply["leader"])
-                else:
-                    log.warning("register refused: %s", reply.get("error"))
-            else:
-                reply = client.heartbeat(args.name, addr)
-                if not reply.get("ok"):
-                    log.warning("heartbeat answered %s, registering again", reply.get("error"))
-                    registered = False
-                    continue
-        except RegistryError as e:
-            log.warning("directory unreachable (%s); still serving, will keep trying", e)
-        stop.wait(args.interval)
-
-    try:
-        client.deregister(args.name, addr, deadline=3)
-        log.info("deregistered")
-    except RegistryError:
-        log.info("could not deregister (directory unreachable); the TTL will clean up")
+    stop.wait()
+    agent.stop()
     server.shutdown()
 
 

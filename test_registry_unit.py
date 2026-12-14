@@ -1,7 +1,8 @@
 import random
 import time
-from registry import Registery
-import registry as Reg
+import registry as reg
+from registry import Registry
+
 
 
 class FakeRaft:

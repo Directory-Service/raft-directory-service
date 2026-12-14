@@ -110,4 +110,4 @@ After changing the code, copy the files again and restart every node.
 
 ## AI usage
 
-We used Claude (Anthropic). During topic selection, it helped with discussing ideas, writing the topic document and learning Raft. During implementation, it recommended the communication method and the implementation order, and it wrote the code for node communication, leader election and log replication, the test code and the VM configuration. It also explained the code and concepts, and guided VM deployment and troubleshooting.
+We used Claude (Anthropic). During topic selection, it helped with discussing ideas, writing the topic document and learning Raft. During implementation, it recommended the communication method and the implementation order, and it wrote the code for node communication, leader election and log replication, the test code and the VM configuration. It also explained the code and concepts, and guided VM deployment and troubleshooting. Ai was also used to update the test files to include authentification check.
